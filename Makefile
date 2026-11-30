@@ -60,7 +60,8 @@ reset:
 push:
 	@for img_suf in ngd auth app provision admin-demo plugin-demo; do \
 	  img="ng-dev-$$img_suf"; \
-	  docker image push "$(DOCKER_REGISTRY)/$$img" ;\
+	  echo "Pushing $$img..."; \
+	  docker image push "$(DOCKER_REGISTRY)/$$img"; \
 	done
 
 CMD ?= admin list-users -a
