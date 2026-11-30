@@ -1,4 +1,4 @@
-.PHONY: all clean run check
+.PHONY: all clean start stop check
 
 TARGET ?= debug
 ifdef NDEBUG
@@ -12,7 +12,7 @@ clean:
 
 pnpm-lock.yaml: package.json
 	pnpm install &&\
-	date > $@
+	touch $@
 
 # Type declarations of the linked @ng-org/* packages (see paths in
 # tsconfig.app.json):
@@ -89,7 +89,31 @@ dist/index.html: \
   type_check.ok
 	pnpm exec vite build
 
+PID_FILE = run.pid
+LOG_FILE = run.log
+# True if the server is running:
+RUNNING = test -f $(PID_FILE) && kill -0 $$(cat $(PID_FILE)) 2>/dev/null
+
 # Note: node listens only to IPv6 by default, can't listen to both, so here we
-# pick the lesser evil:
-run: dist/index.html
-	pnpm exec vite preview --host 127.0.0.1
+# pick the lesser evil.
+# vite is run directly, so that the saved PID is the server's. It must fail
+# rather than pick another port, and is given 2s to do so:
+start: dist/index.html
+	@if $(RUNNING); then \
+	  echo "Already running (PID $$(cat $(PID_FILE)))"; \
+	else \
+	  nohup node_modules/.bin/vite preview --host 127.0.0.1 --strictPort \
+	    > $(LOG_FILE) 2>&1 < /dev/null & \
+	  echo $$! > $(PID_FILE); \
+	  sleep 2; \
+	  if $(RUNNING); then \
+	    echo "Running (PID $$(cat $(PID_FILE))), logs in $(LOG_FILE)"; \
+	  else \
+	    cat $(LOG_FILE); $(RM) $(PID_FILE); exit 1; \
+	  fi; \
+	fi
+
+stop:
+	@if $(RUNNING); then kill $$(cat $(PID_FILE)) && echo Stopped; \
+	else echo Not running; fi
+	@$(RM) $(PID_FILE)

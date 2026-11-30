@@ -1,4 +1,4 @@
-.PHONY: build up down reset provision provision-more push ngcli-run
+.PHONY: build up down reset provision provision-more push run-ngcli start-shell stop-shell
 PROJECT = ng-dev
 COMPOSE = docker compose -p $(PROJECT)
 DOCKER_REGISTRY ?= ghcr.io/reconnexion
@@ -18,7 +18,9 @@ help:
 	@echo '  - provision: Provision the first admin user (using the initial'
 	@echo '               invitation link)'
 	@echo '  - provision-more: Provision one more random user.'
-	@echo '  - ngcli-run CMD='\''wtv'\'': Run this command with ngd'\'s' container ngcli'
+	@echo '  - run-ngcli CMD='\''wtv'\'': Run this command with ngd'\'s' container ngcli'
+	@echo '  - start-shell: Start the demo shell in the background'
+	@echo '  - stop-shell: Stop the demo shell'
 
 # Build one after another to not summon the OOM killer:
 build:
@@ -66,5 +68,11 @@ push:
 
 CMD ?= admin list-users -a
 
-ngcli-run:
+run-ngcli:
 	docker exec -t ng-dev-ngd-1 ngcli --base /data $(CMD)
+
+start-shell:
+	$(MAKE) -C nextgraph-rcnx-shell start
+
+stop-shell:
+	$(MAKE) -C nextgraph-rcnx-shell stop
