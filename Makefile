@@ -1,4 +1,4 @@
-.PHONY: build up down reset provision provision-more push run-ngcli start-shell stop-shell
+.PHONY: build up down reset provision provision-more push run-ngcli start-shell stop-shell restart-shell
 PROJECT = ng-dev
 COMPOSE = docker compose -p $(PROJECT)
 DOCKER_REGISTRY ?= ghcr.io/reconnexion
@@ -76,3 +76,7 @@ start-shell:
 
 stop-shell:
 	$(MAKE) -C nextgraph-rcnx-shell stop
+
+restart-shell:
+	$(MAKE) stop-shell
+	$(MAKE) start-shell
