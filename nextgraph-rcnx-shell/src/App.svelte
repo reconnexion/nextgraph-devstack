@@ -21,9 +21,25 @@ the activitypub service.
 
 </script>
 
-<section id="services">
-  <ServicesList bind:services={services} />
-</section>
-<section id="main-page">
-  <p>Here soon: the rest of the shell.</p>
-</section>
+<div class="min-h-screen bg-base-200">
+  <div class="max-w-3xl mx-auto px-4 py-8 sm:py-12 flex flex-col gap-5">
+    <header class="mb-3 text-center">
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">
+        NextGraph <span class="text-primary">Shell</span>
+      </h1>
+    </header>
+
+    <section id="services" class="card bg-base-100 shadow-md">
+      <div class="card-body gap-4">
+        <h2 class="card-title">Services</h2>
+        <ServicesList bind:services={services} />
+      </div>
+    </section>
+
+    <section id="main-page" class="card bg-base-100 shadow-md">
+      <div class="card-body">
+        <p class="text-base-content/60 italic">Here soon: the rest of the shell.</p>
+      </div>
+    </section>
+  </div>
+</div>

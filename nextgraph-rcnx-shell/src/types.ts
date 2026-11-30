@@ -20,11 +20,15 @@ export function pubKey(s: string): PubKey {
 	return { Ed25519PubKey: fromBase64Url(s) }
 }
 
+// Where the plugin stands with the settings of the user:
+export type ServiceUserStatus = 'Dirty' | 'Acknowledged' | 'Established' | 'Failed'
+
 export type AvailableService = {
   service_name: string,
   serving: boolean,
   activated: boolean,
   settings_nuri: string | null,
+  status?: ServiceUserStatus,  // undefined if never activated
 }
 
 export type ActivityPubConfig = {

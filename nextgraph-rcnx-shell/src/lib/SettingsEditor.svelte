@@ -1,14 +1,21 @@
 <!-- vim: expandtab ts=2 sts=2
-  Edit the settings document of a service, and tell the plugin about it.
-  There is one input per property; those starting with "_" belong to the plugin
-  and are read-only.
+  Modal window to edit the settings document of a service, and tell the plugin
+  about it. There is one input per property, except for those starting with "_":
+  they belong to the plugin and are only displayed. Among those, _status is a
+  message, which is an error if the service failed.
+  The window closes once the service is established.
 -->
 <script lang="ts">
   import { onMount } from 'svelte'
   import { ngSession } from '@ng-org/orm'
+  import { type ServiceUserStatus } from '../types'
 
-  let { service_name, settings_nuri }:
-    { service_name: string, settings_nuri: string } = $props()
+  let { service_name, settings_nuri, initial_status, onclose }: {
+    service_name: string,
+    settings_nuri: string,
+    initial_status?: ServiceUserStatus,
+    onclose: () => void,
+  } = $props()
 
   const PREFIX = 'did:ng:z:'
   const XSD = 'http://www.w3.org/2001/XMLSchema#'
@@ -23,10 +30,14 @@
 
   let fields: Field[] = $state([])
   let busy = $state(true)
-  let answer: string | null = $state(null)
+  // Updated on each submission:
+  // svelte-ignore state_referenced_locally
+  let status = $state(initial_status)
   let error: string | null = $state(null)
 
   const read_only = (field: Field) => field.name.startsWith('_')
+  let message = $derived(fields.find((f) => f.name === '_status')?.value)
+  let failed = $derived(status === 'Failed')
 
   async function load() {
     const { ng, session } = await ngSession
@@ -78,13 +89,14 @@
 
   function submit(event: SubmitEvent) {
     event.preventDefault()  // do not reload the page
-    answer = null
     run(async () => {
       await save()
       const { ng, session } = await ngSession
-      const resp = await ng.service_plugin_call(
-        session.session_id, service_name, { method: 'settingsSubmitted' })
-      answer = JSON.stringify(resp)
+      status = await ng.service_plugin_settings_changed(session.session_id, service_name)
+      if (status === 'Established') {
+        onclose()
+        return
+      }
       await load()
     })
   }
@@ -92,29 +104,56 @@
   onMount(() => { run(load) })
 </script>
 
-<p>Settings of {service_name}</p>
-<form onsubmit={submit}>
-  {#each fields as field}
-    <p>
-      <label>
-        {field.name}
-        <input type="text" readonly={read_only(field)} disabled={read_only(field)}
-          bind:value={field.value} />
-      </label>
-    </p>
-  {:else}
-    {#if !busy}<p>No settings yet.</p>{/if}
-  {/each}
-  <button type="submit" disabled={busy || fields.length === 0}>
-    Submit
-  </button>
-</form>
-{#if busy}
-  <p>Please wait…</p>
-{/if}
-{#if answer !== null}
-  <p>Answer: <code>{answer}</code></p>
-{/if}
-{#if error !== null}
-  <p role="alert">{error}</p>
-{/if}
+<div class="modal modal-open" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3 class="text-lg font-bold">Settings of {service_name}</h3>
+    <form class="flex flex-col gap-3 pt-4" onsubmit={submit}>
+      {#each fields as field}
+        {#if field.name === '_status'}
+          <!-- Displayed below -->
+        {:else if read_only(field)}
+          <div>
+            <div class="text-sm text-base-content/60">{field.name}</div>
+            <div class="break-words">{field.value}</div>
+          </div>
+        {:else}
+          <label class="flex flex-col gap-1">
+            <span class="text-sm text-base-content/60">{field.name}</span>
+            <input type="text" class="input w-full" bind:value={field.value} />
+          </label>
+        {/if}
+      {:else}
+        {#if !busy}<p class="text-base-content/60 italic">No settings yet.</p>{/if}
+      {/each}
+
+      {#if status === 'Dirty'}
+        <div role="status" class="alert alert-soft alert-warning">
+          <span>The service has not looked at these settings yet.</span>
+        </div>
+      {:else if message}
+        <div role={failed ? 'alert' : 'status'}
+             class="alert alert-soft {failed ? 'alert-error' : 'alert-info'}">
+          <span>{message}</span>
+        </div>
+      {/if}
+
+      {#if busy}
+        <div class="flex items-center gap-2 text-base-content/60">
+          <span class="loading loading-spinner loading-sm"></span> Please wait…
+        </div>
+      {/if}
+      {#if error !== null}
+        <div role="alert" class="alert alert-error">
+          <span>{error}</span>
+        </div>
+      {/if}
+
+      <div class="modal-action">
+        <button type="button" class="btn" onclick={onclose}>Cancel</button>
+        <button type="submit" class="btn btn-primary" disabled={busy || fields.length === 0}>
+          Submit
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

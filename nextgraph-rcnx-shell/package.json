@@ -10,16 +10,19 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json"
   },
   "dependencies": {
-    "@ng-org/web": "link:../nextgraph-rs/sdk/js/web",
+    "@ng-org/alien-deepsignals": "link:../nextgraph-rs/sdk/js/alien-deepsignals",
     "@ng-org/orm": "link:../nextgraph-rs/sdk/js/orm",
-    "@ng-org/alien-deepsignals": "link:../nextgraph-rs/sdk/js/alien-deepsignals"
+    "@ng-org/web": "link:../nextgraph-rs/sdk/js/web"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.0",
+    "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/svelte": "^5.0.8",
     "@types/node": "^24.13.3",
+    "daisyui": "^5.8.3",
     "svelte": "^5.57.0",
     "svelte-check": "^4.7.6",
+    "tailwindcss": "^4.3.5",
     "typescript": "~6.0.2",
     "vite": "^8.3.0"
   }

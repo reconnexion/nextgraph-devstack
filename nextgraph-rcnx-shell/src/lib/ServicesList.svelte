@@ -4,8 +4,9 @@
   known.
 -->
 <script lang="ts">
+  import { onMount } from 'svelte'
   import { ngSession } from '@ng-org/orm'
-  import { type AvailableService } from '../types'
+  import { type AvailableService, type ServiceUserStatus } from '../types'
   import SettingsEditor from './SettingsEditor.svelte'
 
   let { services = $bindable() } = $props()
@@ -22,6 +23,15 @@
   /* Fetch at startup, and refetch whenever services is reset to null: */
   let services_prom = $derived(
     services === null ? fetch_services() : Promise.resolve(services))
+
+  // Nothing tells us when a plugin changes a status, so poll:
+  const REFRESH_MS = 5_000
+  onMount(() => {
+    const timer = setInterval(() => {
+      fetch_services().catch((e) => console.error('fetch_services: ', e))
+    }, REFRESH_MS)
+    return () => clearInterval(timer)
+  })
 
   async function set_activated(i: number, activated: boolean) {
     const { ng, session } = await ngSession
@@ -42,6 +52,25 @@
   // Name of the service whose settings are being edited:
   let editing: string | null = $state(null)
 
+  async function close_editor() {
+    editing = null
+    // The status of the service may have changed:
+    try {
+      await fetch_services()
+    } catch (e) {
+      console.error('fetch_services: ', e)
+    }
+  }
+
+  // How the link to the editor looks, depending on the status:
+  function edit_link(status: ServiceUserStatus | undefined) {
+    switch (status) {
+      case 'Established': return { label: '✓ edit', style: 'link-neutral opacity-60' }
+      case 'Acknowledged': return { label: '⋯ edit', style: 'link-info' }
+      default: return { label: '⚠ configure', style: 'link-warning' }
+    }
+  }
+
   async function edit_settings(event: MouseEvent, service_name: string, settings_nuri: string) {
     event.preventDefault()  // leave the URL alone
     const { ng, session } = await ngSession
@@ -55,7 +84,9 @@
 </script>
 
 {#await services_prom}
-  <p>Loading list of services…</p>
+  <div class="flex items-center gap-2 text-base-content/60">
+    <span class="loading loading-spinner loading-sm"></span> Loading list of services…
+  </div>
 {:then srvs}
   {#if srvs.length === 0}
     <p class="text-base-content/60 italic">No service found on this broker.</p>
@@ -63,27 +94,35 @@
     <div class="flex items-center gap-2 text-base-content/60">
       Got {srvs.length} service{#if srvs.length > 1}s{/if}.
     </div>
-    {#each srvs as srv, i}
-      <p>
-        <span style="color: {srv.serving ? 'black' : 'grey'}">
-          {srv.service_name}
-        </span>
-        <button disabled={srv.activated} onclick={() => set_activated(i, true)}>
-          Activate
-        </button>
-        <button disabled={!srv.activated} onclick={() => set_activated(i, false)}>
-          Deactivate
-        </button>
-        {#if srv.activated && srv.settings_nuri}
-          <a href="#settings" onclick={(e) => edit_settings(e, srv.service_name, srv.settings_nuri)}>
-            edit
-          </a>
+    <div class="flex flex-col gap-2">
+      {#each srvs as srv, i}
+        <div class="flex items-center gap-3 rounded-lg border border-base-300 px-3 py-2">
+          <span class="grow" class:text-base-content={srv.serving}
+                class:text-gray-400={!srv.serving}>
+            {srv.service_name}
+          </span>
+          {#if srv.activated && srv.settings_nuri && editing !== srv.service_name}
+            {@const link = edit_link(srv.status)}
+            <a class="link text-sm {link.style}" href="#settings"
+               onclick={(e) => edit_settings(e, srv.service_name, srv.settings_nuri)}>
+              {link.label}
+            </a>
+          {/if}
+          <button class="btn btn-xs btn-secondary" disabled={srv.activated}
+                  onclick={() => set_activated(i, true)}>
+            Activate
+          </button>
+          <button class="btn btn-xs btn-error btn-outline" disabled={!srv.activated}
+                  onclick={() => set_activated(i, false)}>
+            Deactivate
+          </button>
+        </div>
+        {#if editing === srv.service_name && srv.activated && srv.settings_nuri}
+          <SettingsEditor service_name={srv.service_name} settings_nuri={srv.settings_nuri}
+                          initial_status={srv.status} onclose={close_editor} />
         {/if}
-      </p>
-      {#if editing === srv.service_name && srv.activated && srv.settings_nuri}
-        <SettingsEditor service_name={srv.service_name} settings_nuri={srv.settings_nuri} />
-      {/if}
-    {/each}
+      {/each}
+    </div>
   {/if}
 {:catch err}
   <div role="alert" class="alert alert-error">
