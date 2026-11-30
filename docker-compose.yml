@@ -101,7 +101,7 @@ services:
       - ngd
     environment:
       # Static peer key of this plugin (from `ngcli gen-key`):
-      PLUGIN_PRIVKEY: 9dZUR3kusGrBw18eFejQCwMyGuFGvXc2HqdzcBfXJLoA
+      PLUGIN_PRIVKEY: w2iVpGoDwkjZJsZooO0qpZQtBKh6s2WdiQPMBxAxcN0A
       SERVICE_NAME: activity-pub
     restart: unless-stopped
 
