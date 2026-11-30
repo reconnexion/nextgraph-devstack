@@ -14,7 +14,7 @@ async function main(): Promise<void> {
   console.log('Register plugin...')
   const status = await ng.plugin_register(unwrap(process.env.SERVICE_NAME), requestHandler, notifyHandler)
   console.log('Done, status=', status)
-  updateStatus(status)
+  statusChange(unwrap(process.env.SERVICE_NAME), status)
   if (status === 'Denied') {
     console.error('The broker admin denied this plugin, giving up.')
     process.exit(1)
