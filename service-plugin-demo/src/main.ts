@@ -1,5 +1,5 @@
 import { checkEnvVar, unwrap } from './utils'
-import { requestHandler, notifyHandler, updateStatus } from './handler'
+import { requestHandler, notifyHandler, statusChange } from './handler'
 import ng from '@ng-org/nextgraph';
 
 async function main(): Promise<void> {
