@@ -10,7 +10,7 @@
   async function get_config(): Promise<ActivityPubConfig> {
     console.warn("Getting ActivityPub Configuration")
     const { ng, session } = await ngSession
-    const cur_config: NGServiceRpcResp = await ng.service_plugin_call(session.session_id, 'activitypub', { method: 'getConfig' })
+    const cur_config: NGServiceRpcResp = await ng.service_plugin_call(session.session_id, 'activity-pub', { method: 'getConfig' })
     if (cur_config.error === null) {
       console.log('Got config: ', cur_config)
     } else {

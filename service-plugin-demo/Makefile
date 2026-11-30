@@ -29,13 +29,15 @@ $(JS_FILES) &: $(addprefix src/, $(SOURCES)) $(YARN)
 
 build: $(JS_FILES)
 
-# Not the key of the docker-compose plugin-demo, so that both can run at once:
+# Not a key of the docker-compose plugins, so that all can run at once:
 PLUGIN_PRIVKEY ?= foSaUx9WBoNhu0JjlcqPDgEdFsZy5nDA_bPZqdnt7mkA
+SERVICE_NAME ?= demo-plugin
 
 # Note: ngd should write this peed-id in some world-readable file
 run: $(JS_FILES)
 	NGD_PEER_ID=$$(docker logs ng-dev-ngd-1 2>&1 | head -9 | sed -ne 's/^.*PeerId of node: \(.*\)$$/\1/p') \
 	PLUGIN_PRIVKEY=$(PLUGIN_PRIVKEY) \
+	SERVICE_NAME=$(SERVICE_NAME) \
 	node dist/main.js
 
 clean:

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# The demo service plugin: registers itself as "demo-plugin" to the local ngd
+# The demo service plugin: registers itself as $SERVICE_NAME to the local ngd
 # (127.0.0.1:14400, so to be run with network_mode: host).
 #
 # Built from the LOCAL ./nextgraph-rs checkout (for the node SDK
@@ -7,6 +7,7 @@
 #
 # Environment:
 #   PLUGIN_PRIVKEY  the plugin's peer private key (from `ngcli gen-key`)
+#   SERVICE_NAME    the service it pretends to implement
 #   NGD_PEER_ID     ngd's peer-id; read from ngd at startup if unset
 
 # ---- build @ng-org/nextgraph (lib-wasm for nodejs) ----------------------

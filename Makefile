@@ -29,7 +29,7 @@ build:
 	$(COMPOSE) build --progress=plain auth
 	$(COMPOSE) build --progress=plain app
 	$(COMPOSE) build --progress=plain admin-app
-	$(COMPOSE) build --progress=plain plugin-demo
+	$(COMPOSE) build --progress=plain plugin-demo-activitypub
 
 pull:
 	$(COMPOSE) pull
