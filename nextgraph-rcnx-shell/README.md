@@ -1,4 +1,4 @@
-Placeholder "shell" app just to enable and configure activitypub-service from
+Placeholder "shell" app just to activate and configure a NextGraph service from
 the point of view of a NG user.
 
 `make run` and then point your browser at

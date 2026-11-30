@@ -21,9 +21,10 @@ export function pubKey(s: string): PubKey {
 }
 
 export type AvailableService = {
-  name: string,
-  enabled: boolean,
-  online: boolean,
+  service_name: string,
+  serving: boolean,
+  activated: boolean,
+  settings_nuri: string | null,
 }
 
 export type ActivityPubConfig = {
