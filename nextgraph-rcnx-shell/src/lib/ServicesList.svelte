@@ -6,6 +6,7 @@
 <script lang="ts">
   import { ngSession } from '@ng-org/orm'
   import { type AvailableService } from '../types'
+  import SettingsEditor from './SettingsEditor.svelte'
 
   let { services = $bindable() } = $props()
 
@@ -41,9 +42,15 @@
   // Name of the service whose settings are being edited:
   let editing: string | null = $state(null)
 
-  function edit_settings(event: MouseEvent, service_name: string) {
+  async function edit_settings(event: MouseEvent, service_name: string, settings_nuri: string) {
     event.preventDefault()  // leave the URL alone
-    editing = service_name
+    const { ng, session } = await ngSession
+    try {
+      // TODO
+      editing = service_name
+    } catch (e) {
+      console.error('fetch_services: ', e)
+    }
   }
 </script>
 
@@ -68,16 +75,13 @@
           Deactivate
         </button>
         {#if srv.activated && srv.settings_nuri}
-          <a href="#settings" onclick={(e) => edit_settings(e, srv.service_name)}>
+          <a href="#settings" onclick={(e) => edit_settings(e, srv.service_name, srv.settings_nuri)}>
             edit
           </a>
         {/if}
       </p>
       {#if editing === srv.service_name && srv.activated && srv.settings_nuri}
-        <p>
-          TODO: edit the settings of {srv.service_name}
-          (<code>{srv.settings_nuri}</code>)
-        </p>
+        <SettingsEditor service_name={srv.service_name} settings_nuri={srv.settings_nuri} />
       {/if}
     {/each}
   {/if}
