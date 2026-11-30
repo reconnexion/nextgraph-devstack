@@ -22,28 +22,28 @@
   let services_prom = $derived(
     services === null ? fetch_services() : Promise.resolve(services))
 
-  async function activate_service(i: number) {
+  async function set_activated(i: number, activated: boolean) {
     const { ng, session } = await ngSession
     try {
       const srv = $state.snapshot(services[i])
-      await ng.service_plugin_set_activated(session.session_id, srv.service_name, true)
+      await ng.service_plugin_set_activated(session.session_id, srv.service_name, activated)
     } catch (e) {
-      console.error('activate_service: ', e)
+      console.error('set_activated: ', e)
     }
-  }
-
-  async function deactivate_service(i: number) {
-    const { ng, session } = await ngSession
+    // Even after an error, as ngd may have applied part of the change:
     try {
-      const srv = $state.snapshot(services[i])
-      await ng.service_plugin_set_activated(session.session_id, srv.service_name, false)
+      await fetch_services()
     } catch (e) {
-      console.error('deactivate_service: ', e)
+      console.error('fetch_services: ', e)
     }
   }
 
-  async function config_service(i: number) {
-    console.warn('TODO: config_service')
+  // Name of the service whose settings are being edited:
+  let editing: string | null = $state(null)
+
+  function edit_settings(event: MouseEvent, service_name: string) {
+    event.preventDefault()  // leave the URL alone
+    editing = service_name
   }
 </script>
 
@@ -61,16 +61,24 @@
         <span style="color: {srv.serving ? 'black' : 'grey'}">
           {srv.service_name}
         </span>
-        <button disabled={srv.activated} onclick={() => activate_service(i)}>
+        <button disabled={srv.activated} onclick={() => set_activated(i, true)}>
           Activate
         </button>
-        <button disabled={!srv.activated} onclick={() => deactivate_service(i)}>
+        <button disabled={!srv.activated} onclick={() => set_activated(i, false)}>
           Deactivate
         </button>
-        <button disabled={!srv.activated} onclick={() => config_service(i)}>
-          Configure
-        </button>
+        {#if srv.activated && srv.settings_nuri}
+          <a href="#settings" onclick={(e) => edit_settings(e, srv.service_name)}>
+            edit
+          </a>
+        {/if}
       </p>
+      {#if editing === srv.service_name && srv.activated && srv.settings_nuri}
+        <p>
+          TODO: edit the settings of {srv.service_name}
+          (<code>{srv.settings_nuri}</code>)
+        </p>
+      {/if}
     {/each}
   {/if}
 {:catch err}
