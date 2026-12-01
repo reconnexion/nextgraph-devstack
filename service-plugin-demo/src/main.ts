@@ -1,5 +1,5 @@
 import { checkEnvVar, unwrap } from './utils'
-import { requestHandler, notifyHandler, statusChange } from './handler'
+import { requestHandler, statusChange } from './handler'
 import ng from '@ng-org/nextgraph';
 
 async function main(): Promise<void> {
@@ -12,7 +12,7 @@ async function main(): Promise<void> {
     server_addr: '127.0.0.1:14400',
   })
   console.log('Register plugin...')
-  const status = await ng.plugin_register(unwrap(process.env.SERVICE_NAME), requestHandler, notifyHandler)
+  const status = await ng.plugin_register(unwrap(process.env.SERVICE_NAME), requestHandler)
   console.log('Done, status=', status)
   statusChange(unwrap(process.env.SERVICE_NAME), status)
   if (status === 'Denied') {
