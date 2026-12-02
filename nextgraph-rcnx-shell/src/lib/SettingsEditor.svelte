@@ -1,18 +1,21 @@
 <!-- vim: expandtab ts=2 sts=2
-  Modal window to edit the settings document of a service, and tell the plugin
-  about it. There is one input per property, except for those starting with "_":
-  they belong to the plugin and are only displayed. Among those, _status is a
-  message, which is an error if the service failed.
-  The window closes once the service is established.
+  Modal window to edit the settings document of a service. There is one input per
+  property, except for those starting with "_": they belong to the plugin and are
+  only displayed. Among those, _status is a message, which is an error if the
+  service failed.
+  If the service is activated, the plugin is told about the changes and the window
+  closes once the service is established. Otherwise the plugin is not involved,
+  its message is hidden as outdated, and the window closes once saved.
 -->
 <script lang="ts">
   import { onMount } from 'svelte'
   import { ngSession } from '@ng-org/orm'
   import { type ServiceUserStatus } from '../types'
 
-  let { service_name, settings_nuri, initial_status, onclose }: {
+  let { service_name, settings_nuri, activated, initial_status, onclose }: {
     service_name: string,
     settings_nuri: string,
+    activated: boolean,
     initial_status?: ServiceUserStatus,
     onclose: () => void,
   } = $props()
@@ -91,6 +94,10 @@
     event.preventDefault()  // do not reload the page
     run(async () => {
       await save()
+      if (!activated) {
+        onclose()
+        return
+      }
       const { ng, session } = await ngSession
       status = await ng.service_plugin_settings_changed(session.session_id, service_name)
       if (status === 'Established') {
@@ -126,7 +133,9 @@
         {#if !busy}<p class="text-base-content/60 italic">No settings yet.</p>{/if}
       {/each}
 
-      {#if status === 'Dirty'}
+      {#if !activated}
+        <!-- Nothing to report -->
+      {:else if status === 'Dirty'}
         <div role="status" class="alert alert-soft alert-warning">
           <span>The service has not looked at these settings yet.</span>
         </div>
@@ -151,7 +160,7 @@
       <div class="modal-action">
         <button type="button" class="btn" onclick={onclose}>Cancel</button>
         <button type="submit" class="btn btn-primary" disabled={busy || fields.length === 0}>
-          Submit
+          {activated ? 'Submit' : 'Save'}
         </button>
       </div>
     </form>

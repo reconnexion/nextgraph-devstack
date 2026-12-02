@@ -33,13 +33,19 @@
     return () => clearInterval(timer)
   })
 
+  // Why the last (de)activation failed, if it did:
+  let activation_error: string | null = $state(null)
+
   async function set_activated(i: number, activated: boolean) {
     const { ng, session } = await ngSession
+    const srv = $state.snapshot(services[i])
+    activation_error = null
     try {
-      const srv = $state.snapshot(services[i])
       await ng.service_plugin_set_activated(session.session_id, srv.service_name, activated)
     } catch (e) {
       console.error('set_activated: ', e)
+      const action = activated ? 'activate' : 'deactivate'
+      activation_error = `Could not ${action} ${srv.service_name}. ${String(e)}`
     }
     // Even after an error, as ngd may have applied part of the change:
     try {
@@ -62,11 +68,12 @@
     }
   }
 
-  // How the link to the editor looks, depending on the status:
-  function edit_link(status: ServiceUserStatus | undefined) {
+  // How the link to the editor looks. The status matters only once activated:
+  function edit_link(activated: boolean, status: ServiceUserStatus | undefined) {
+    if (!activated) return { label: 'settings', style: 'link-neutral opacity-60' }
     switch (status) {
-      case 'Established': return { label: '✓ edit', style: 'link-neutral opacity-60' }
-      case 'Acknowledged': return { label: '⋯ edit', style: 'link-info' }
+      case 'Established': return { label: '✓ ok', style: 'link-success' }
+      case 'Acknowledged': return { label: 'processing', style: 'link-info', busy: true }
       default: return { label: '⚠ configure', style: 'link-warning' }
     }
   }
@@ -82,6 +89,13 @@
     }
   }
 </script>
+
+{#if activation_error !== null}
+  <div role="alert" class="alert alert-error">
+    <span class="grow">{activation_error}</span>
+    <button class="btn btn-xs" onclick={() => activation_error = null}>Dismiss</button>
+  </div>
+{/if}
 
 {#await services_prom}
   <div class="flex items-center gap-2 text-base-content/60">
@@ -101,10 +115,11 @@
                 class:text-gray-400={!srv.serving}>
             {srv.service_name}
           </span>
-          {#if srv.activated && srv.settings_nuri && editing !== srv.service_name}
-            {@const link = edit_link(srv.status)}
+          {#if srv.settings_nuri && editing !== srv.service_name}
+            {@const link = edit_link(srv.activated, srv.status)}
             <a class="link text-sm {link.style}" href="#settings"
                onclick={(e) => edit_settings(e, srv.service_name, srv.settings_nuri)}>
+              {#if link.busy}<span class="loading loading-dots loading-xs align-middle"></span>{/if}
               {link.label}
             </a>
           {/if}
@@ -117,15 +132,16 @@
             Deactivate
           </button>
         </div>
-        {#if editing === srv.service_name && srv.activated && srv.settings_nuri}
+        {#if editing === srv.service_name && srv.settings_nuri}
           <SettingsEditor service_name={srv.service_name} settings_nuri={srv.settings_nuri}
-                          initial_status={srv.status} onclose={close_editor} />
+                          activated={srv.activated} initial_status={srv.status}
+                          onclose={close_editor} />
         {/if}
       {/each}
     </div>
   {/if}
 {:catch err}
   <div role="alert" class="alert alert-error">
-    <span>Error: {String(err)}</span>
+    <span>{String(err)}</span>
   </div>
 {/await}
