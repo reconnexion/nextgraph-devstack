@@ -34,7 +34,20 @@ export function statusChange(serviceName: string, newStatus: PluginStatus): void
   if (currentStatus !== newStatus) {
     console.info('New status for', serviceName, ':', newStatus)
     currentStatus = newStatus
+    if (newStatus === 'Enabled') {
+      catchUp(serviceName).catch((e) => console.error('catchUp:', e))
+    }
     // TODO: if we are now disabled, clear all the configs
+  }
+}
+
+// Handle what happened while we were not serving: new activations, deactivations, edited
+// settings, and the work that was interrupted (users still Acknowledged):
+async function catchUp(serviceName: string): Promise<void> {
+  const userIds: string[] = await ng.plugin_list_pending_users()
+  console.info('Catching up with', userIds.length, 'pending users')
+  for (const userId of userIds) {
+    await configure(serviceName, userId).catch((e) => console.error('catchUp:', userId, ':', e))
   }
 }
 
