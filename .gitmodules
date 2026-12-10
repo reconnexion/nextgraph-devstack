@@ -17,3 +17,6 @@
 [submodule "nextgraph-admin-app"]
 	path = nextgraph-admin-app
 	url = git@github.com:reconnexion/nextgraph-admin-app.git
+[submodule "nextgraph-broker-admin"]
+	path = nextgraph-broker-admin
+	url = https://git.elfaconsortium.eu/NextGraph/broker-admin

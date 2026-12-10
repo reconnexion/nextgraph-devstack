@@ -8,6 +8,7 @@
 #   - ngd (broker):                 http://localhost:14400 (must be 14400)
 #   - auth page (behind ngd proxy): http://localhost:14401 (only via ngd)
 #   - demo app:                     http://localhost:8080
+#   - broker-admin-app:             http://localhost:4174
 #
 # All is built from the LOCAL checkouts from https://github.com/reconnexion in:
 # - ./nextgraph-rs (repo nextgraph, branch main)
@@ -82,6 +83,16 @@ services:
     image: ghcr.io/reconnexion/ng-dev-admin-demo
     build:
       context: nextgraph-admin-app
+      dockerfile: docker/Dockerfile
+      additional_contexts:
+        ngrepo: ./nextgraph-rs
+    network_mode: host
+    restart: unless-stopped
+
+  broker-admin-app:
+    image: ghcr.io/reconnexion/ng-dev-broker-admin
+    build:
+      context: nextgraph-broker-admin
       dockerfile: docker/Dockerfile
       additional_contexts:
         ngrepo: ./nextgraph-rs
