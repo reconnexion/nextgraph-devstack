@@ -12,7 +12,7 @@
 	branch = master
 [submodule "activitypub-service"]
 	path = activitypub-service
-	url = https://git.nextgraph.org/NextGraph/activitypub-service.git
+	url = https://git.elfaconsortium.eu/NextGraph/activitypub-service.git
 	branch = main
 [submodule "nextgraph-admin-app"]
 	path = nextgraph-admin-app
